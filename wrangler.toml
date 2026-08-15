@@ -1,0 +1,7 @@
+name = "llmeme"
+pages_build_output_dir = "."
+compatibility_date = "2026-08-15"
+
+[[kv_namespaces]]
+binding = "LLMEME_KV"
+id = "f2971e679345407b9dfaabbe1ad8ce6d"

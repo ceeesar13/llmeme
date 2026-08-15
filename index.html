@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLMEME — Release Before Ready</title>
+<meta name="description" content="El bot que responde TODO con memes. 100% garantizado, 0% texto plano. Release Before Ready · 12 hrs · 0 premios · 0 jueces.">
+<meta property="og:title" content="LLMEME_ — el bot que solo habla en memes">
+<meta property="og:description" content="Escribile lo que sea. Te responde con un meme. Done is better than perfect · #ReleaseBeforeReady">
+<meta property="og:url" content="https://llmeme.pages.dev">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0a0b09">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0b09;
+    --surface:#15160f;
+    --line:#26261f;
+    --ink:#e8e6da;
+    --dim:#8a897d;
+    --faint:#5c5b52;
+    --ghost:#3d3d35;
+    --lime:#ccff00;
+    --lime-hover:#e2ff5c;
+    --card-ink:#141225;
+    --card-line:#0D0B1A;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.015) 0 2px, transparent 2px 5px),
+      var(--bg);
+    color:var(--ink);
+    font-family:'JetBrains Mono', monospace;
+    display:flex;
+    flex-direction:column;
+    min-height:100vh;
+  }
+  #app{
+    max-width:760px;
+    margin:0 auto;
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    min-height:100vh;
+    padding:0 16px;
+  }
+  header{
+    padding:26px 4px 18px;
+    border-bottom:2px dashed var(--line);
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .brand-eyebrow{
+    font-size:11px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--dim);
+    margin:0 0 4px;
+  }
+  h1{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:800;
+    font-size:38px;
+    margin:0;
+    line-height:1;
+    color:var(--ink);
+  }
+  h1 .cursor{color:var(--lime); animation:blink 1.1s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0;}}
+  .counter{text-align:right; line-height:1.3;}
+  .counter b{display:block; font-size:24px; font-weight:800; color:var(--lime);}
+  .counter span{font-size:11px; color:var(--dim);}
+
+  .concept-strip{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding:14px 4px;
+    border-bottom:2px dashed var(--line);
+    flex-wrap:wrap;
+  }
+  .pills{display:flex; gap:6px; flex-wrap:wrap;}
+  .pill{
+    font-size:11px;
+    color:var(--faint);
+    border:1px solid var(--line);
+    padding:3px 8px;
+    letter-spacing:.5px;
+  }
+  .pill.hot{color:var(--lime); border-color:var(--lime);}
+  .cities{font-size:11px; color:var(--ghost); letter-spacing:.5px;}
+
+  #chat{
+    flex:1;
+    overflow-y:auto;
+    padding:20px 4px 10px;
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+  }
+  #chat::-webkit-scrollbar{width:8px;}
+  #chat::-webkit-scrollbar-thumb{background:var(--surface);}
+
+  .row{display:flex; width:100%;}
+  .row.user{justify-content:flex-end;}
+  .row.bot{justify-content:flex-start;}
+
+  .bubble-user{
+    background:var(--surface);
+    border:1.5px solid var(--line);
+    color:var(--ink);
+    padding:10px 14px;
+    max-width:78%;
+    font-size:14px;
+    line-height:1.45;
+  }
+
+  .empty-state{
+    margin:auto;
+    text-align:center;
+    max-width:380px;
+    line-height:1.6;
+  }
+  .empty-state b{display:block; font-size:16px; font-weight:800; color:var(--ink); margin-bottom:8px;}
+  .empty-state p{font-size:13px; color:var(--dim); margin:0 0 10px;}
+  .empty-state .canon{font-size:11px; color:var(--faint);}
+
+  /* ---- MEME CARDS ---- */
+  .sticker-wrap{max-width:86%;}
+  .tape{
+    width:70px; height:20px;
+    background:rgba(255,255,255,0.85);
+    border:1px solid rgba(0,0,0,0.15);
+    margin:0 auto -12px;
+    position:relative;
+    z-index:2;
+    box-shadow:0 2px 4px rgba(0,0,0,0.25);
+    opacity:.9;
+  }
+  .meme-card{
+    position:relative;
+    border:3px solid var(--card-line);
+    border-radius:16px;
+    padding:20px 18px 14px;
+    box-shadow:5px 6px 0 var(--card-line);
+    color:var(--card-ink);
+    z-index:1;
+  }
+  .meme-card .fmt-label{
+    position:absolute;
+    top:8px;
+    right:10px;
+    font-size:9.5px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    background:rgba(20,18,37,0.14);
+    padding:2px 7px;
+    border-radius:20px;
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+  }
+  .meme-cap{
+    font-family:'Anton', sans-serif;
+    font-weight:400;
+    text-transform:uppercase;
+    line-height:1.12;
+    letter-spacing:.01em;
+    -webkit-text-stroke:1.4px var(--card-ink);
+    text-shadow:1.5px 1.5px 0 rgba(20,18,37,0.15);
+  }
+  .meme-emoji{font-size:40px; text-align:center; margin-bottom:4px; line-height:1;}
+  .meme-foot{
+    margin-top:10px;
+    font-size:9.5px;
+    color:rgba(20,18,37,0.55);
+    text-align:right;
+    font-weight:600;
+    font-family:'JetBrains Mono', monospace;
+  }
+
+  .drake-row{display:flex; align-items:center; gap:10px; padding:6px 4px;}
+  .drake-row .ico{font-size:22px;}
+  .drake-row.no .meme-cap{font-size:15px; color:rgba(20,18,37,0.55); -webkit-text-stroke:0.6px rgba(20,18,37,0.4);}
+  .drake-row.yes .meme-cap{font-size:19px;}
+
+  .brain-tier{display:flex; align-items:center; gap:10px; padding:7px 4px; border-top:1.5px dashed rgba(20,18,37,0.18);}
+  .brain-tier:first-child{border-top:none;}
+  .brain-tier .ico{font-size:20px; min-width:34px; text-align:center;}
+  .brain-tier .meme-cap{font-size:14px;}
+  .brain-tier:last-child .meme-cap{font-size:17px;}
+
+  .buttons-wrap{text-align:center;}
+  .buttons-row{display:flex; gap:10px; justify-content:center; margin-top:10px;}
+  .fake-btn{
+    background:#fff; border:2.5px solid var(--card-line); border-radius:8px;
+    padding:10px 12px; flex:1; font-size:13px;
+  }
+  .fake-btn .meme-cap{font-size:13px; -webkit-text-stroke:0.6px var(--card-ink);}
+
+  .distracted-line{display:flex; align-items:center; gap:8px; padding:5px 2px; font-size:14px;}
+  .distracted-line .tag{font-size:10px; text-transform:uppercase; opacity:.6; min-width:74px; font-weight:700; font-family:'JetBrains Mono', monospace;}
+
+  .yc-panel{padding:8px 4px; text-align:center;}
+  .yc-panel .meme-cap{font-size:17px;}
+  .yc-divider{border-top:2px dashed rgba(20,18,37,0.2); margin:6px 0;}
+
+  .center-caption{text-align:center; padding:6px 8px;}
+  .center-caption .meme-cap{font-size:19px;}
+
+  .sticker-solo{text-align:center; padding:10px 4px;}
+  .sticker-solo .meme-emoji{font-size:52px;}
+  .sticker-solo .meme-cap{font-size:18px;}
+
+  /* Card en modo imagen: la imagen manda, se ve COMPLETA, sin recortes ni overlays */
+  .meme-img{display:block; width:100%; height:auto; border-radius:8px; margin:0 auto;}
+  .meme-card.has-img{padding:30px 10px 10px;}
+  .meme-card.has-img .fmt-label{top:6px; right:8px;}
+  .meme-card.has-img .meme-foot{margin-top:6px;}
+  .row.bot .sticker-wrap.wide{max-width:100%; width:min(480px, 100%);}
+
+  .typing{
+    display:flex; gap:5px; align-items:center;
+    padding:12px 16px;
+    background:var(--surface);
+    border:1.5px solid var(--line);
+    width:fit-content;
+  }
+  .typing .cooking{
+    font-size:11px;
+    color:var(--dim);
+    margin-left:8px;
+    min-width:190px;
+  }
+  .meme-download{
+    display:inline-block;
+    margin-top:8px;
+    margin-right:6px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:.05em;
+    color:var(--card-ink);
+    border:2px solid var(--card-ink);
+    background:rgba(255,255,255,0.55);
+    padding:4px 10px;
+    cursor:pointer;
+    text-decoration:none;
+  }
+  .meme-download:hover{background:#fff;}
+
+  @keyframes cardIn{
+    0%{opacity:0; transform:translateY(14px) rotate(0deg) scale(.96);}
+    70%{opacity:1;}
+    100%{opacity:1; transform:translateY(0) scale(1);}
+  }
+  .sticker-wrap{animation:cardIn .38s cubic-bezier(.2,.9,.3,1.2) both;}
+  .row.user .bubble-user{animation:cardIn .22s ease-out both;}
+
+  .chip.refresh{color:var(--lime); border-color:var(--line); min-width:34px; text-align:center;}
+  .chip.refresh:hover{border-color:var(--lime);}
+  @media (max-width:560px){
+    .chips{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch;}
+    .chips::-webkit-scrollbar{display:none;}
+    .chip{white-space:nowrap; flex:0 0 auto;}
+    h1{font-size:30px;}
+  }
+  .typing span{
+    width:6px; height:6px; border-radius:50%; background:var(--lime);
+    animation:bounce 1.1s infinite ease-in-out;
+  }
+  .typing span:nth-child(2){animation-delay:.15s;}
+  .typing span:nth-child(3){animation-delay:.3s;}
+  @keyframes bounce{0%,60%,100%{transform:translateY(0); opacity:.5;} 30%{transform:translateY(-4px); opacity:1;}}
+  @media (prefers-reduced-motion: reduce){
+    .typing span, h1 .cursor{animation:none;}
+    .sticker-wrap{transform:none !important;}
+  }
+
+  .chips{
+    display:flex;
+    gap:8px;
+    padding:12px 4px;
+    flex-wrap:wrap;
+  }
+  .chip{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--dim);
+    background:transparent;
+    border:1px solid var(--line);
+    padding:6px 10px;
+    cursor:pointer;
+    transition:border-color .15s, color .15s;
+  }
+  .chip:hover{border-color:var(--lime); color:var(--lime);}
+
+  #composer{
+    display:flex;
+    gap:8px;
+    padding:14px 4px 18px;
+  }
+  #input{
+    flex:1;
+    background:var(--surface);
+    border:1.5px solid var(--line);
+    color:var(--ink);
+    padding:13px 14px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    outline:none;
+  }
+  #input:focus{border-color:var(--lime);}
+  #input::placeholder{color:var(--faint);}
+  #send{
+    background:var(--lime);
+    color:var(--bg);
+    border:none;
+    padding:0 20px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    font-weight:800;
+    letter-spacing:.03em;
+    text-transform:uppercase;
+    cursor:pointer;
+  }
+  #send:disabled{opacity:.5; cursor:default;}
+  #send:not(:disabled):hover{background:var(--lime-hover);}
+
+  footer{
+    padding:0 4px 18px;
+    display:flex;
+    gap:14px;
+  }
+  footer a{
+    font-size:11px;
+    color:var(--faint);
+    text-decoration:none;
+  }
+  footer a:hover{color:var(--lime);}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <p class="brand-eyebrow">release before ready · reto de 60 min</p>
+      <h1>LLMEME<span class="cursor">_</span></h1>
+    </div>
+    <div class="counter"><b id="count">0</b><span>memes servidos</span></div>
+  </header>
+
+  <div class="concept-strip">
+    <div class="pills">
+      <span class="pill">12 HRS</span>
+      <span class="pill">0 PREMIOS</span>
+      <span class="pill">0 JUECES</span>
+      <span class="pill hot">500 LATAM</span>
+    </div>
+    <span class="cities">CDMX · QRO · PALO ALTO</span>
+  </div>
+
+  <div id="chat">
+    <div class="empty-state" id="emptyState">
+      <b>$ escribí lo que sea_</b>
+      <p>Solo puedo responder con memes. 100% garantizado, 0% texto plano.</p>
+      <span class="canon">done is better than perfect · no hay turistas</span>
+    </div>
+  </div>
+
+  <div class="chips" id="chips"></div>
+
+  <form id="composer">
+    <input id="input" type="text" placeholder="escribí algo… lo que sea" autocomplete="off" maxlength="500" />
+    <button id="send" type="submit">Enviar ▶</button>
+  </form>
+
+  <footer>
+    <a href="https://releasebeforeready.com" target="_blank" rel="noopener">release before ready</a>
+    <a href="#" id="aboutLink">#ReleaseBeforeReady</a>
+  </footer>
+</div>
+
+<script>
+const FORMAT_STYLES = {
+  drake:              {bg:'linear-gradient(135deg,#FFE27A,#FFC94A)'},
+  brain:              {bg:'linear-gradient(160deg,#C9B8FF,#8E7BFF)'},
+  buttons:            {bg:'linear-gradient(135deg,#FFB3D9,#FF7FB8)'},
+  distracted:         {bg:'linear-gradient(135deg,#9FF0D9,#4FD9B8)'},
+  yelling_cat:        {bg:'linear-gradient(135deg,#FFC2C2,#FF8A8A)'},
+  this_is_fine:       {bg:'linear-gradient(135deg,#FFCB8E,#FF9757)'},
+  stonks_up:          {bg:'linear-gradient(135deg,#B7FFB0,#5CE868)'},
+  stonks_down:        {bg:'linear-gradient(135deg,#FFB0B0,#FF6B6B)'},
+  change_my_mind:     {bg:'linear-gradient(135deg,#D8E4FF,#A9C4FF)'},
+  success_kid:        {bg:'linear-gradient(135deg,#FFF3A3,#FFDD57)'},
+  pikachu:            {bg:'linear-gradient(135deg,#FFE9A8,#FFD24C)'},
+  one_does_not_simply:{bg:'linear-gradient(135deg,#D6CFC2,#B8AA94)'},
+  roll_safe:          {bg:'linear-gradient(135deg,#B3E6FF,#6FCBFF)'},
+  spongebob_mock:     {bg:'linear-gradient(135deg,#FFF3B0,#FFE066)'},
+  sticker:            {bg:'linear-gradient(135deg,#E4D9FF,#C6B3FF)'}
+};
+const FORMAT_LABELS = {
+  drake:'drake mode', brain:'galaxy brain', buttons:'dos botones',
+  distracted:'novio distraído', yelling_cat:'señora vs gato',
+  this_is_fine:'esto está bien', stonks_up:'stonks', stonks_down:'not stonks',
+  change_my_mind:'cambia mi opinión', success_kid:'success kid',
+  pikachu:'pikachu sorprendido', one_does_not_simply:'uno no simplemente',
+  roll_safe:'roll safe', spongebob_mock:'burla spongebob', sticker:'sticker'
+};
+
+let memeCount = 0;
+const chatEl = document.getElementById('chat');
+const emptyState = document.getElementById('emptyState');
+const form = document.getElementById('composer');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+const countEl = document.getElementById('count');
+const chipsEl = document.getElementById('chips');
+
+// Contador GLOBAL (todos los usuarios) servido por /api/count
+fetch('/api/count').then(r => r.json()).then(d => {
+  memeCount = d.count || 0;
+  countEl.textContent = memeCount;
+}).catch(() => {});
+
+// Memoria de conversación: se manda al backend para que los memes sigan el hilo
+const history = [];
+
+// Chips rotativos
+const CHIP_POOL = [
+  'mi demo es en 5 min y nada funciona',
+  '¿pulir 6 meses o hacer release hoy?',
+  'no sabía que podía crear esto',
+  'rompí producción un viernes',
+  'mi CSS funciona y no sé por qué',
+  'el QR anda pero el README tiene 4 palabras',
+  'llevo 7 cafés y son las 19:53',
+  'funciona en mi localhost',
+  'el jurado se acerca a mi mesa',
+  'copié el código de un gist de 2014',
+  'mi socio quiere agregar blockchain',
+  'hice deploy y me fui a dormir'
+];
+function renderChips(){
+  const picks = [...CHIP_POOL].sort(() => Math.random() - .5).slice(0, 3);
+  chipsEl.innerHTML = '';
+  for (const text of picks){
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.type = 'button';
+    b.textContent = text;
+    b.addEventListener('click', () => sendMessage(text));
+    chipsEl.appendChild(b);
+  }
+  const r = document.createElement('button');
+  r.className = 'chip refresh';
+  r.type = 'button';
+  r.title = 'otras sugerencias';
+  r.textContent = '↻';
+  r.addEventListener('click', renderChips);
+  chipsEl.appendChild(r);
+}
+renderChips();
+
+async function shareMeme(m){
+  const text = m.caption || [m.optionA, m.optionB].filter(Boolean).join(' vs ') || (m.tiers || []).join(' → ') || 'meme';
+  const payload = {
+    title: 'LLMEME — Release Before Ready',
+    text: `🤖 "${text}" — memes por LLMEME`,
+    url: m.image_url || 'https://llmeme.pages.dev'
+  };
+  try {
+    if (navigator.share) { await navigator.share(payload); return; }
+  } catch { return; }
+  try {
+    await navigator.clipboard.writeText(`${payload.text} ${payload.url}`);
+    alert('¡Copiado! Pegalo donde quieras 🔗');
+  } catch {}
+}
+
+function scrollDown(){ chatEl.scrollTop = chatEl.scrollHeight; }
+
+function addUserBubble(text){
+  if(emptyState.parentNode) emptyState.remove();
+  const row = document.createElement('div');
+  row.className = 'row user';
+  row.innerHTML = `<div class="bubble-user"></div>`;
+  row.querySelector('.bubble-user').textContent = text;
+  chatEl.appendChild(row);
+  scrollDown();
+}
+
+const COOKING_MSGS = [
+  'cocinando el meme…',
+  'consultando al consejo de memes…',
+  'eligiendo el template correcto…',
+  'escribiendo captions con MAYÚSCULAS…',
+  'renderizando píxeles de humor…',
+  'done is better than perfect…',
+  'compilando el chiste sin tests…',
+  'deployando la risa a producción…'
+];
+let cookingTimer = null;
+
+function addTyping(){
+  const row = document.createElement('div');
+  row.className = 'row bot';
+  row.id = 'typingRow';
+  row.innerHTML = `<div class="typing"><span></span><span></span><span></span><em class="cooking"></em></div>`;
+  chatEl.appendChild(row);
+  const label = row.querySelector('.cooking');
+  let i = Math.floor(Math.random() * COOKING_MSGS.length);
+  label.textContent = COOKING_MSGS[i];
+  cookingTimer = setInterval(() => {
+    i = (i + 1) % COOKING_MSGS.length;
+    label.textContent = COOKING_MSGS[i];
+  }, 1800);
+  scrollDown();
+}
+function removeTyping(){
+  if(cookingTimer){ clearInterval(cookingTimer); cookingTimer = null; }
+  const t = document.getElementById('typingRow');
+  if(t) t.remove();
+}
+
+function esc(s){
+  const d = document.createElement('div');
+  d.textContent = (s ?? '');
+  return d.innerHTML;
+}
+
+function toMockCase(s){
+  let out = '';
+  let flip = false;
+  for(const ch of (s || '')){
+    if(/[a-zA-Z]/.test(ch)){
+      out += flip ? ch.toUpperCase() : ch.toLowerCase();
+      flip = !flip;
+    } else out += ch;
+  }
+  return out;
+}
+
+function buildMemeInner(m){
+  const f = m.format;
+  if(f === 'drake'){
+    return `
+      <div class="drake-row no"><span class="ico">👎</span><span class="meme-cap">${esc(m.optionA)}</span></div>
+      <div class="drake-row yes"><span class="ico">👍</span><span class="meme-cap">${esc(m.optionB)}</span></div>`;
+  }
+  if(f === 'brain'){
+    const icons = ['🧠','🧠✨','🌌🧠','🌠🧠💫'];
+    const tiers = Array.isArray(m.tiers) ? m.tiers.slice(0,4) : [];
+    return tiers.map((t,i)=>`
+      <div class="brain-tier"><span class="ico">${icons[Math.min(i, icons.length-1)]}</span><span class="meme-cap">${esc(t)}</span></div>`).join('');
+  }
+  if(f === 'buttons'){
+    return `
+      <div class="buttons-wrap">
+        <div class="meme-emoji" style="font-size:30px;">😰</div>
+        <div class="buttons-row">
+          <div class="fake-btn"><span class="meme-cap">${esc(m.optionA)}</span></div>
+          <div class="fake-btn"><span class="meme-cap">${esc(m.optionB)}</span></div>
+        </div>
+      </div>`;
+  }
+  if(f === 'distracted'){
+    return `
+      <div class="distracted-line"><span class="tag">👀 mirando</span><span class="meme-cap" style="font-size:15px;">${esc(m.optionB)}</span></div>
+      <div class="distracted-line"><span class="tag">😒 ignorando</span><span class="meme-cap" style="font-size:13px; -webkit-text-stroke:0.6px #141225;">${esc(m.optionA)}</span></div>`;
+  }
+  if(f === 'yelling_cat'){
+    return `
+      <div class="yc-panel"><div style="font-size:22px;">🗣️😾</div><span class="meme-cap">${esc(m.top)}</span></div>
+      <div class="yc-divider"></div>
+      <div class="yc-panel"><div style="font-size:22px;">🐱❓</div><span class="meme-cap">${esc(m.bottom)}</span></div>`;
+  }
+  if(f === 'this_is_fine'){
+    return `
+      <div class="center-caption"><div class="meme-emoji">🔥🐶☕🔥</div><span class="meme-cap">${esc(m.caption)}</span></div>`;
+  }
+  if(f === 'stonks_up' || f === 'stonks_down'){
+    return `
+      <div class="center-caption"><div class="meme-emoji">${f==='stonks_up' ? '📈' : '📉'}</div><span class="meme-cap">${esc(m.caption)}</span></div>`;
+  }
+  if(f === 'change_my_mind'){
+    return `
+      <div class="center-caption"><div class="meme-emoji">🧍‍♂️☕📋</div><span class="meme-cap">${esc(m.caption)}</span></div>`;
+  }
+  if(f === 'success_kid'){
+    return `
+      <div class="center-caption"><div class="meme-emoji">👊✨</div><span class="meme-cap">${esc(m.caption)}</span></div>`;
+  }
+  if(f === 'pikachu'){
+    return `
+      <div class="center-caption"><div class="meme-emoji">😲⚡</div><span class="meme-cap">${esc(m.caption)}</span></div>`;
+  }
+  if(f === 'one_does_not_simply'){
+    return `
+      <div class="center-caption"><div class="meme-emoji">🧙‍♂️</div><span class="meme-cap">${esc(m.caption)}</span></div>`;
+  }
+  if(f === 'roll_safe'){
+    return `
+      <div class="center-caption"><div class="meme-emoji">👉🧠</div><span class="meme-cap">${esc(m.caption)}</span></div>`;
+  }
+  if(f === 'spongebob_mock'){
+    return `
+      <div class="center-caption"><div class="meme-emoji">🧽🐡</div><span class="meme-cap">${esc(toMockCase(m.caption))}</span></div>`;
+  }
+  // sticker + fallback
+  return `
+    <div class="sticker-solo">
+      <div class="meme-emoji">${esc(m.emoji || '🤔')}</div>
+      <span class="meme-cap">${esc(m.caption || '...')}</span>
+    </div>`;
+}
+
+function addMemeCard(m){
+  memeCount = m.count || (memeCount + 1);
+  countEl.textContent = memeCount;
+
+  const style = FORMAT_STYLES[m.format] || FORMAT_STYLES.sticker;
+  const label = FORMAT_LABELS[m.format] || 'sticker';
+  const rotate = (memeCount % 2 === 0) ? '-1.1deg' : '1.3deg';
+
+  // Compartir siempre; descargar solo cuando hay imagen renderizada
+  const downloadBtn = m.image_url
+    ? `<a class="meme-download" href="/api/download?u=${encodeURIComponent(m.image_url)}" download="llmeme.png">⬇ descargar</a>`
+    : '';
+  const actions = `<div style="text-align:center;">${downloadBtn}<button class="meme-download share-btn" type="button">↗ compartir</button></div>`;
+
+  // Si el backend rindió una imagen real (MemeBuilder), va la imagen; si no, el layout de emojis
+  const inner = m.image_url
+    ? `<img class="meme-img" src="${esc(m.image_url)}" alt="${esc(m.caption || m.optionB || m.top || 'meme')}" onerror="this.closest('.meme-card').querySelector('.fallback-inner').style.display='block'; this.remove();"><div class="fallback-inner" style="display:none;">${buildMemeInner(m)}</div>`
+    : buildMemeInner(m);
+
+  const hasImg = !!m.image_url;
+  const row = document.createElement('div');
+  row.className = 'row bot';
+  row.innerHTML = `
+    <div class="sticker-wrap${hasImg ? ' wide' : ''}" style="--rot:${rotate}; transform:rotate(${rotate});">
+      <div class="tape"></div>
+      <div class="meme-card${hasImg ? ' has-img' : ''}" style="background:${style.bg};">
+        <span class="fmt-label">${esc(label)}</span>
+        ${inner}
+        ${actions}
+        <div class="meme-foot">LLMEME BOT · #ReleaseBeforeReady</div>
+      </div>
+    </div>`;
+  row.querySelector('.share-btn').addEventListener('click', () => shareMeme(m));
+  chatEl.appendChild(row);
+  scrollDown();
+}
+
+async function getMemeResponse(userText){
+  const res = await fetch('/api/meme', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ message: userText, history: history.slice(-8) })
+  });
+  if(!res.ok && res.status !== 429) throw new Error('api error ' + res.status);
+  return res.json();
+}
+
+async function sendMessage(text){
+  if(!text || sendBtn.disabled) return;
+  input.value = '';
+  sendBtn.disabled = true;
+
+  addUserBubble(text);
+  addTyping();
+
+  let meme;
+  try{
+    meme = await getMemeResponse(text);
+    if(!meme || !meme.format) meme = {format:'sticker', emoji:'🤔❓', caption:'no entendí nada pero acá va un meme igual'};
+  }catch(err){
+    console.error(err);
+    meme = {format:'this_is_fine', caption:'la api se cayó pero yo sigo bien'};
+  }
+
+  // Memoria: el hilo viaja en cada request (sin image_url/count, que no aportan al humor)
+  const {image_url, count, ...memeCore} = meme;
+  history.push({role:'user', content:text});
+  history.push({role:'assistant', content:JSON.stringify(memeCore)});
+
+  removeTyping();
+  addMemeCard(meme);
+  renderChips();
+  sendBtn.disabled = false;
+  input.focus();
+}
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  sendMessage(input.value.trim());
+});
+
+input.focus();
+</script>
+</body>
+</html>
